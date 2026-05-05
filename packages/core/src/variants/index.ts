@@ -29,7 +29,10 @@ export interface VariantConfig {
 export interface ParsedVariant {
   variants: string[]
   baseUtility: string
+  order: VariantOrder[]
 }
+
+export type VariantOrder = 'responsive' | 'interactive' | 'state' | 'position'
 
 /**
  * Parse a utility name to extract variant information
@@ -37,15 +40,31 @@ export interface ParsedVariant {
 export function parseVariant(utilityName: string): ParsedVariant {
   const parts = utilityName.split(':')
   if (parts.length === 1) {
-    return { variants: [], baseUtility: parts[0] || '' }
+    return { variants: [], baseUtility: parts[0] || '', order: [] }
   }
   
   const baseUtility = parts.pop()!
-  return { variants: parts, baseUtility }
+  const variants = parts
+  
+  // Determine variant order for proper CSS nesting
+  const order: VariantOrder[] = []
+  for (const variant of variants) {
+    if (['sm', 'md', 'lg', 'xl', '2xl'].includes(variant)) {
+      order.push('responsive')
+    } else if (['hover', 'focus', 'active', 'disabled', 'group-hover'].includes(variant)) {
+      order.push('interactive')
+    } else if (['dark', 'peer-checked', 'motion-safe'].includes(variant)) {
+      order.push('state')
+    } else if (['first', 'last', 'odd', 'even'].includes(variant)) {
+      order.push('position')
+    }
+  }
+  
+  return { variants, baseUtility, order }
 }
 
 /**
- * Generate CSS for a variant utility
+ * Generate CSS for a variant utility with proper ordering
  */
 export function generateVariantCSS(
   utilityName: string,
@@ -62,41 +81,54 @@ export function generateVariantCSS(
   let selector = `.${escapedUtilityName}`
   
   let mediaQueries: string[] = []
+  let pseudoClasses: string[] = []
+  let combinators: string[] = []
   
+  // Process variants in order for proper CSS nesting
   for (const variant of parsed.variants) {
     if (['sm', 'md', 'lg', 'xl', '2xl'].includes(variant)) {
       const bp = config.breakpoints?.[variant] || defaultBreakpoints[variant]
       if (bp) mediaQueries.push(`@media (min-width: ${bp})`)
     } else if (variant === 'hover') {
-      selector = `${selector}:hover`
+      pseudoClasses.push(':hover')
     } else if (variant === 'focus') {
-      selector = `${selector}:focus`
+      pseudoClasses.push(':focus')
     } else if (variant === 'active') {
-      selector = `${selector}:active`
+      pseudoClasses.push(':active')
     } else if (variant === 'disabled') {
-      selector = `${selector}:disabled`
+      pseudoClasses.push(':disabled')
     } else if (variant === 'dark') {
-      selector = `.dark ${selector}`
+      combinators.push('.dark ')
     } else if (variant === 'first') {
-      selector = `${selector}:first-child`
+      pseudoClasses.push(':first-child')
     } else if (variant === 'last') {
-      selector = `${selector}:last-child`
+      pseudoClasses.push(':last-child')
     } else if (variant === 'odd') {
-      selector = `${selector}:nth-child(odd)`
+      pseudoClasses.push(':nth-child(odd)')
     } else if (variant === 'even') {
-      selector = `${selector}:nth-child(even)`
+      pseudoClasses.push(':nth-child(even)')
     } else if (variant === 'group-hover') {
-      selector = `.group:hover ${selector}`
+      combinators.push('.group:hover ')
     } else if (variant === 'peer-checked') {
-      selector = `.peer:checked ~ ${selector}`
+      combinators.push('.peer:checked ~ ')
     } else if (variant === 'motion-safe') {
       mediaQueries.push(`@media (prefers-reduced-motion: no-preference)`)
     }
   }
   
+  // Apply combinators first (parent selectors)
+  for (const combinator of combinators) {
+    selector = `${combinator}${selector}`
+  }
+  
+  // Apply pseudo-classes
+  for (const pseudo of pseudoClasses) {
+    selector = `${selector}${pseudo}`
+  }
+  
   let css = `${selector} {\n  ${utilityCSS}\n}`
   
-  // Wrap in media queries if any exist
+  // Wrap in media queries if any exist (outermost)
   for (let i = mediaQueries.length - 1; i >= 0; i--) {
     css = `${mediaQueries[i]} {\n  ${css}\n}`
   }

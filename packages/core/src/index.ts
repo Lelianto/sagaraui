@@ -13,6 +13,36 @@ export { generateCSS, generateCSSWithHeader } from './generator'
 export { writeCSSFile, getDefaultOutputPath } from './output'
 export { generateJITCSS, createJITEngine, type JITOptions, type JITResult } from './jit'
 
+// Export runtime and performance
+export {
+  createRuntimeStyle,
+  generateRuntimeCSS,
+  useSagaraStyle,
+  generateCachedRuntimeCSS,
+  runtimeCache,
+  type RuntimeOptions,
+  type RuntimeInstance
+} from './runtime'
+export {
+  LRUCache,
+  memoize,
+  debounce,
+  throttle,
+  BatchProcessor,
+  StringUtils,
+  CSSMinifier,
+  PerformanceMonitor,
+  perfMonitor
+} from './performance'
+
+// Export variants
+export type {
+  ResponsiveBreakpoints,
+  VariantConfig,
+  ParsedVariant,
+  VariantOrder
+} from './variants'
+
 // Export configuration system
 export { loadConfig, getDefaultConfig, defineConfig } from './config'
 export type { SagaraUIConfig, SagaraUITheme, ConfigLoadResult } from './config'
