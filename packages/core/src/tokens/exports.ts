@@ -36,6 +36,7 @@ export interface TokenExports {
     responsive: string[]
     interactive: string[]
     state: string[]
+    position: string[]
   }
 }
 
@@ -120,7 +121,8 @@ export function generateTokenExports(theme: SagaraUITheme = {}): TokenExports {
       categorizedUtilities[category] = {}
     }
     
-    categorizedUtilities[category][utilityName] = {
+    const categoryUtilities = categorizedUtilities[category]!
+    categoryUtilities[utilityName] = {
       properties: utilityDefinition!,
     }
   }

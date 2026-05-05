@@ -58,3 +58,7 @@ pnpm-debug.log*
 npm-crash.log
 npm-debug.log
 yarn-error.log
+
+# Enforce pnpm
+package-lock.json
+yarn.lock
